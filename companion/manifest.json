@@ -1,0 +1,30 @@
+{
+	"$schema": "../node_modules/@companion-surface/base/assets/manifest.schema.json",
+	"type": "surface",
+	"id": "doio-kb16",
+	"name": "DOIO KB16 / Megalodon Triple Knob Macro Pad",
+	"shortname": "doio-kb16",
+	"description": "16-key, 3-knob macro pad with per-key RGB and an OLED, running the companion firmware from this repo",
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": "git+https://github.com/Jay-PBS/KB16-DOIO-macropad-custom-firmware-companion-module.git",
+	"bugs": "https://github.com/Jay-PBS/KB16-DOIO-macropad-custom-firmware-companion-module/issues",
+	"maintainers": [
+		{
+			"name": "Purple Badger Solutions (Jay-PBS)"
+		}
+	],
+	"runtime": {
+		"type": "node26",
+		"apiVersion": "0.0.0",
+		"entrypoint": "../dist/main.js"
+	},
+	"keywords": ["doio", "kb16", "megalodon", "keebmonkey", "macropad", "qmk"],
+	"products": ["DOIO KB16", "Megalodon Triple Knob Macro Pad"],
+	"usbIds": [
+		{
+			"vendorId": 53264,
+			"productIds": [5633]
+		}
+	]
+}

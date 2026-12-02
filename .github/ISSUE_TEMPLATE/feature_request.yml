@@ -1,0 +1,34 @@
+name: Feature request
+description: Suggest something the module or firmware should do.
+labels:
+  - enhancement
+title: '[Feature]: '
+body:
+  - type: checkboxes
+    attributes:
+      label: Before you ask
+      options:
+        - label: I have searched the existing issues
+          required: true
+  - type: textarea
+    attributes:
+      label: The feature
+      description: What it should do. Rough mock-ups are welcome.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Use cases
+      description: When and why you'd use it.
+    validations:
+      required: false
+  - type: dropdown
+    attributes:
+      label: Which part
+      description: Some features need new firmware as well as a module update.
+      options:
+        - Module
+        - Firmware
+        - Both, or not sure
+    validations:
+      required: false

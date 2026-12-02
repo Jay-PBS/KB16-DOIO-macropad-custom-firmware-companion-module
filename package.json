@@ -1,0 +1,52 @@
+{
+	"name": "companion-surface-doio-kb16",
+	"version": "1.2.0",
+	"description": "Bitfocus Companion surface module for the DOIO KB16 / Megalodon Triple Knob Macro Pad (16 keys, 3 knobs, RGB, OLED)",
+	"main": "dist/main.js",
+	"type": "module",
+	"scripts": {
+		"postinstall": "husky",
+		"format": "prettier -w .",
+		"package": "run build && companion-surface-build",
+		"build": "rimraf dist && run build:main",
+		"build:main": "tsc -p tsconfig.build.json",
+		"dev": "tsc -p tsconfig.build.json --watch",
+		"dist": "companion-surface-build",
+		"lint:raw": "eslint",
+		"lint": "run lint:raw ."
+	},
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Jay-PBS/KB16-DOIO-macropad-custom-firmware-companion-module.git"
+	},
+	"engines": {
+		"node": "^22.22 || ^26.13",
+		"yarn": "^4"
+	},
+	"dependencies": {
+		"@companion-surface/base": "~1.4.1",
+		"node-hid": "^3.3.0"
+	},
+	"devDependencies": {
+		"@companion-module/tools": "^3.2.1",
+		"@types/node": "^26.6.11",
+		"eslint": "^10.15.0",
+		"husky": "^9.1.7",
+		"lint-staged": "^16.2.7",
+		"prettier": "^3.10.1",
+		"rimraf": "^6.1.2",
+		"typescript": "~6.0.3",
+		"typescript-eslint": "^8.74.0"
+	},
+	"prettier": "@companion-module/tools/.prettierrc.json",
+	"lint-staged": {
+		"*.{css,json,md,scss}": [
+			"prettier --write"
+		],
+		"*.{ts,tsx,js,jsx}": [
+			"yarn lint:raw --fix"
+		]
+	},
+	"packageManager": "yarn@4.12.0"
+}

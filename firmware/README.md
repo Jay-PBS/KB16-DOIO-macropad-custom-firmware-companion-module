@@ -1,0 +1,61 @@
+# Companion firmware for the KB16
+
+A QMK keymap that turns the KB16 (rev2, STM32) into a Companion surface, as described in [docs/protocol.md](../docs/protocol.md).
+
+> **Status: version 1.0 (protocol 2), built against QMK 0.34.8, signed off on hardware (1 December 2026).** Module 1.0.0 and later need this version; with older firmware the OLED shows `Update firmware`.
+
+## Files
+
+`keymaps/companion/` is copied into QMK's `keyboards/doio/kb16/keymaps/` at build time:
+
+- `keymap.c`: QMK's default KB16 keymap for standalone use, plus the raw-HID surface mode.
+- `config.h`: raw-HID usage page `0xFF4B` / usage `0x61`, the STM32 unique ID as the USB serial, OLED kept on.
+- `rules.mk`: raw HID on, VIA off, encoder map off (turns are handled in `encoder_update_user`).
+
+## How it behaves
+
+- **Standalone** (power-on, after Goodbye, or 3 s without a host message): QMK's default keymap.
+  - Keys type `1`–`0`, arrows and Enter; the bottom-left key holds the RGB/boot layer (`QK_BOOT` is its top-right key).
+  - Knob presses are play/pause, layer step and mute; turns are previous/next track, page down/up and volume (media keys held 10 ms, as QMK's own encoder fallback does).
+  - The OLED shows the layer.
+- **Surface** (after host Hello or KeepAlive):
+  - Nothing is typed. Every key and knob press, release and turn goes to the host: keys are indices 0–15 row by row, knob presses 16–18 (matrix `[0,4]`, `[1,4]`, `[2,4]`), and turns knobs 0–2 as ±1 steps.
+  - Key LEDs show the host's colours, scaled by the host's brightness and by the board's own LED cap (200/255), so full white never draws more than the stock firmware. RGB is switched on for surface mode if it was off, and restored afterwards.
+  - The OLED shows the host's 4 lines of 21 characters; a line can be double size (10 characters across two rows), drawn from the board's font at 2×.
+  - The pad sends Hello each time it enters surface mode, and a Hello from the host while already in it is answered, so the module redraws.
+
+## Building
+
+**Locally (Windows):** `.\firmware\build.ps1` writes `firmware/build/doio_kb16_rev2_companion.bin` (gitignored) in about a minute, with the full compiler output.
+
+- Needs [QMK MSYS](https://msys.qmk.fm) in `C:\QMK_MSYS`, and a QMK checkout at the release the workflow pins (`QMK_REF`), next to this repo by default (`..\qmk_firmware`, or pass `-QmkHome`):
+  `git clone --depth 1 --branch 0.34.8 --recurse-submodules --shallow-submodules https://github.com/qmk/qmk_firmware.git`
+- The script copies `keymaps/companion` into the checkout and runs `qmk compile -kb doio/kb16/rev2 -km companion` (see `build.sh`). It doesn't need `qmk setup`.
+- QMK builds with `-Werror`, so any warning fails the build.
+
+**GitHub Actions:** the [Firmware workflow](../.github/workflows/firmware.yaml) builds on every push that touches `firmware/`, and can be run by hand (Actions → Firmware → Run workflow).
+
+- It clones QMK at `QMK_REF`, copies the keymap in, and compiles in QMK's `qmk_cli` container.
+- Download the `.bin` from the run's **kb16-companion-firmware** artifact.
+
+Keep `QMK_REF` and the local checkout on the same release. Release builds go on GitHub Releases, not in git.
+
+## Licence
+
+The firmware is built from QMK and includes QMK's default KB16 keymap, so this folder is **GPL-2.0-or-later**; the licence text is in [LICENSE](LICENSE). The Companion module (`src/`) is MIT.
+
+## Flashing (for users)
+
+1. Wired STM32 KB16 only.
+2. Plug the pad **directly into the computer**, not through a hub.
+3. Run QMK Toolbox **as administrator** and let it install drivers.
+4. Enter the bootloader:
+   - **Companion firmware already on the pad:** with Companion closed or the surface disabled (so the pad is a normal keyboard), hold the **bottom-left key** and press the **fourth key on the top row**.
+   - **First flash from KeebMonkey's VIA firmware:** there's no key combination, so use the S1 button under the bottom plate, or assign `QK_BOOT` to a key in VIA on **all four layers**.
+
+   QMK Toolbox shows "STM32Duino device connected (WinUSB): Maple 003".
+
+5. Open the `.bin` and click Flash. Check the log shows "Download [====] 100%", not just "Flash complete".
+6. If the pad stays in the bootloader after flashing (still "Maple 003"), unplug it and plug it back in.
+
+To go back to VIA, flash KeebMonkey's VIA firmware the same way.

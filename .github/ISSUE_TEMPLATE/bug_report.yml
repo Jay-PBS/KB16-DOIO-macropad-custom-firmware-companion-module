@@ -1,0 +1,55 @@
+name: Bug report
+description: Something on the pad or in Companion doesn't work as it should.
+labels:
+  - bug
+title: '[Bug]: '
+body:
+  - type: checkboxes
+    attributes:
+      label: Versions
+      description: The module checks the firmware's protocol version. If the OLED shows "Update firmware", flash the firmware from the same release as the module first.
+      options:
+        - label: I'm on the latest module release, with the firmware from the same release
+          required: true
+        - label: I have searched the existing issues
+          required: true
+  - type: textarea
+    attributes:
+      label: What happened
+      description: What went wrong. A photo of the pad or a screenshot of Companion helps.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Put a button on 4/7 with a rotate action
+        2. Turn the large knob
+        3. ...
+    validations:
+      required: false
+  - type: textarea
+    attributes:
+      label: What you expected
+    validations:
+      required: false
+  - type: textarea
+    attributes:
+      label: Environment
+      value: |
+        - Module version:
+        - Firmware version (shown in the module's log, or the release you flashed):
+        - Companion version:
+        - OS:
+        - Pad model (KB16-01 wired, STM32):
+        - Connected directly or through a USB hub:
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Companion log
+      description: Any lines from Companion's log about the surface (Settings → Log, or the log folder).
+      render: text
+    validations:
+      required: false

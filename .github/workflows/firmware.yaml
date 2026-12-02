@@ -1,0 +1,54 @@
+name: Firmware
+
+# Builds the companion firmware (firmware/keymaps/companion) against a pinned QMK release,
+# in QMK's own build container. Download the .bin from the run's artifacts.
+
+on:
+  push:
+    paths:
+      - 'firmware/**'
+      - '.github/workflows/firmware.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  QMK_REF: '0.34.8'
+  KEYBOARD: doio/kb16/rev2
+  KEYMAP: companion
+
+jobs:
+  build:
+    name: Build KB16 firmware
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Pinned (was latest, 2 December 2026) so a new qmk_cli release can't change the build.
+    container: ghcr.io/qmk/qmk_cli:1.2.0@sha256:b7d7fa8fb4432b569931de5ad59098cb788f440ed61a62c5126746b71aee0f4a
+
+    steps:
+      - name: Checkout module
+        uses: actions/checkout@v7
+        with:
+          path: module
+
+      - name: Fetch QMK ${{ env.QMK_REF }}
+        run: |
+          git clone --depth 1 --branch "$QMK_REF" --recurse-submodules --shallow-submodules \
+            https://github.com/qmk/qmk_firmware.git qmk_firmware
+
+      - name: Add the companion keymap
+        run: cp -r module/firmware/keymaps/companion "qmk_firmware/keyboards/doio/kb16/keymaps/$KEYMAP"
+
+      - name: Compile
+        working-directory: qmk_firmware
+        env:
+          QMK_HOME: ${{ github.workspace }}/qmk_firmware
+        run: qmk compile -kb "$KEYBOARD" -km "$KEYMAP"
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v7
+        with:
+          name: kb16-companion-firmware
+          path: qmk_firmware/*.bin
+          if-no-files-found: error

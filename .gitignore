@@ -1,0 +1,15 @@
+node_modules/
+package-lock.json
+/pkg
+/dist
+DEBUG-*
+/.yarn
+/.vscode
+# QMK build output and downloaded vendor binaries
+firmware/build/
+*.bin
+*.hex
+*.uf2
+*.exe
+# Module packages ship on GitHub Releases
+/*.tgz
