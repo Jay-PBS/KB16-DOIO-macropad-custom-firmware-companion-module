@@ -46,9 +46,13 @@ The firmware is built from QMK and includes QMK's default KB16 keymap, so this f
 
 ## Flashing (for users)
 
-1. Wired STM32 KB16 only.
+Flashing is at your own risk. The S1 button under the bottom plate always reaches the bootloader, so a failed flash can be retried.
+
+**Check you have a supported unit:** the wired KB16-01, with USB-C and no battery. Plugged in with its stock firmware, it shows as USB `D010:1601`: in Windows Device Manager, look at a device's Details → Hardware Ids for `VID_D010&PID_1601`. The wireless KB16-02 (with a battery) and the older ATmega32U4 units must not be flashed with this firmware.
+
+1. Wired STM32 KB16-01 only (see above).
 2. Plug the pad **directly into the computer**, not through a hub.
-3. Run QMK Toolbox **as administrator** and let it install drivers.
+3. Run [QMK Toolbox](https://github.com/qmk/qmk_toolbox/releases) **as administrator** and let it install drivers.
 4. Enter the bootloader:
    - **Companion firmware already on the pad:** with Companion closed or the surface disabled (so the pad is a normal keyboard), hold the **bottom-left key** and press the **fourth key on the top row**.
    - **First flash from KeebMonkey's VIA firmware:** there's no key combination, so use the S1 button under the bottom plate, or assign `QK_BOOT` to a key in VIA on **all four layers**.
@@ -58,4 +62,4 @@ The firmware is built from QMK and includes QMK's default KB16 keymap, so this f
 5. Open the `.bin` and click Flash. Check the log shows "Download [====] 100%", not just "Flash complete".
 6. If the pad stays in the bootloader after flashing (still "Maple 003"), unplug it and plug it back in.
 
-To go back to VIA, flash KeebMonkey's VIA firmware the same way.
+To go back to VIA, flash [KeebMonkey's VIA firmware](https://wiki.keebmonkey.com/megalodon_triple_knob_macro_pad.bin) the same way.

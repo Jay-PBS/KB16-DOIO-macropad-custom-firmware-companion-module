@@ -46,9 +46,7 @@ Read over raw HID (VIA protocol):
 
 ## Companion gotchas
 
-- With **Auto-enable newly discovered surfaces** off, Companion adds a new pad as a _disabled_ surface and never opens it. The power icon can't enable it ("Only surfaces connected locally can be disabled here"). Turn auto-enable on, delete the entry and rescan.
-- The toggle on the Surface Integrations list disables the **whole module**. Deleting and re-adding the integration got it working.
-- Companion's on-disk log is in `%APPDATA%\companion\logs`.
+Moved to [Troubleshooting](../README.md#troubleshooting) in the README: the disabled-surface trap when auto-enable is off, the integration toggle that disables the whole module, and where Companion's log is.
 
 ## Board revision and layout
 
