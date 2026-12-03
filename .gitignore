@@ -11,5 +11,3 @@ firmware/build/
 *.hex
 *.uf2
 *.exe
-# Module packages ship on GitHub Releases
-/*.tgz
