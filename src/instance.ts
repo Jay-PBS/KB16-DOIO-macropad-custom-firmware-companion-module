@@ -14,10 +14,13 @@ import {
 	HostMessage,
 	KEEPALIVE_INTERVAL_MS,
 	KEY_COUNT,
+	LEGACY_DEVICE_MESSAGES,
 	PROTOCOL_VERSION,
+	PROTOCOL_VERSION_LEGACY,
 	buildOledLine,
 	buildReport,
 } from './protocol.js'
+import { DEFAULT_LIGHTING, type Lighting, buildLightingReport, parseLightingConfig } from './lighting.js'
 import { controlIdForIndex, controlIdForKnob, keyIndexForControlId } from './util.js'
 
 /** Gap between HID writes, so a full redraw doesn't flood the pad's raw-HID buffer. */
@@ -49,6 +52,8 @@ export class Kb16Wrapper implements SurfaceInstance {
 	readonly #surfaceId: string
 	readonly #context: SurfaceContext
 	readonly #onClosed: (() => void) | undefined
+	/** Firmware 1.x (usage page 0xFF4B): protocol 2's device message ids. */
+	readonly #legacy: boolean
 
 	/** Last colour per key, to redraw after the pad re-enters surface mode. */
 	readonly #colours: RgbColor[] = Array.from({ length: KEY_COUNT }, () => BLACK)
@@ -57,6 +62,8 @@ export class Kb16Wrapper implements SurfaceInstance {
 	/** Last OLED content per line, to redraw after the pad re-enters surface mode. */
 	readonly #oled = new Map<number, OledLine>()
 	#brightness = 100
+	/** The lighting effect from the pad's surface settings, shown on black keys. */
+	#lighting: Lighting = DEFAULT_LIGHTING
 	#page: number | undefined
 	/** The pad's firmware speaks a different protocol version: it needs reflashing. */
 	#firmwareMismatch = false
@@ -76,12 +83,19 @@ export class Kb16Wrapper implements SurfaceInstance {
 		return 'DOIO KB16'
 	}
 
-	public constructor(surfaceId: string, device: HIDAsync, context: SurfaceContext, onClosed?: () => void) {
+	public constructor(
+		surfaceId: string,
+		device: HIDAsync,
+		context: SurfaceContext,
+		legacy = false,
+		onClosed?: () => void,
+	) {
 		this.#logger = createModuleLogger(`KB16/${surfaceId}`)
 		this.#device = device
 		this.#surfaceId = surfaceId
 		this.#context = context
 		this.#onClosed = onClosed
+		this.#legacy = legacy
 
 		this.#device.on('error', (e) => {
 			this.#failed = true
@@ -91,7 +105,9 @@ export class Kb16Wrapper implements SurfaceInstance {
 	}
 
 	async init(): Promise<void> {
-		this.#enqueue('hello', () => buildReport([HostMessage.Hello, PROTOCOL_VERSION]))
+		this.#enqueue('hello', () =>
+			buildReport([HostMessage.Hello, this.#legacy ? PROTOCOL_VERSION_LEGACY : PROTOCOL_VERSION]),
+		)
 		this.#keepAlive = setInterval(
 			() => this.#enqueue('keepalive', () => buildReport([HostMessage.KeepAlive])),
 			KEEPALIVE_INTERVAL_MS,
@@ -122,12 +138,17 @@ export class Kb16Wrapper implements SurfaceInstance {
 		}
 	}
 
+	/** Companion calls this just before ready(), and again whenever the pad's settings change. */
+	async updateConfig(config: Record<string, unknown>): Promise<void> {
+		this.#lighting = parseLightingConfig(config)
+		this.#sendLighting()
+	}
+
 	async ready(): Promise<void> {}
 
 	async setBrightness(percent: number): Promise<void> {
 		this.#brightness = Math.max(0, Math.min(100, Math.round(percent)))
 		this.#enqueue('brightness', () => buildReport([HostMessage.SetBrightness, this.#brightness]))
-		return Promise.resolve()
 	}
 
 	async blank(): Promise<void> {
@@ -140,7 +161,6 @@ export class Kb16Wrapper implements SurfaceInstance {
 			if (key.startsWith('key:') || key.startsWith('oled:')) this.#pending.delete(key)
 		})
 		this.#enqueue('blank', () => buildReport([HostMessage.Blank]))
-		return Promise.resolve()
 	}
 
 	async draw(_signal: AbortSignal, drawProps: SurfaceDrawProps): Promise<void> {
@@ -154,7 +174,6 @@ export class Kb16Wrapper implements SurfaceInstance {
 		if (key === null) return // knobs have no LED
 
 		this.#setKeyColour(key, drawProps.color ? parseColor(drawProps.color) : BLACK)
-		return Promise.resolve()
 	}
 
 	async showStatus(_signal: AbortSignal, _cardGenerator: CardGenerator, statusMessage: string): Promise<void> {
@@ -162,22 +181,24 @@ export class Kb16Wrapper implements SurfaceInstance {
 		this.#page = undefined
 		this.#setOledLine(OLED_PAGE_LINE, statusMessage)
 		this.#setOledLine(OLED_LABEL_LINE, '')
-		return Promise.resolve()
 	}
 
 	// ---------------------------------------------------------------- input
 
 	#onData(data: Buffer): void {
 		if (this.#closing) return
-		switch (data[0] as DeviceMessage) {
+		// Anything else on the interface (VIA's replies, when usevia.app is open too) is ignored.
+		const message = this.#legacy ? LEGACY_DEVICE_MESSAGES[data[0]] : (data[0] as DeviceMessage)
+		switch (message) {
 			case DeviceMessage.Hello: {
 				// The pad has (re-)entered surface mode, e.g. after timing out: restore everything.
 				const protocol = data[1]
 				this.#logger.info(`firmware ${data[2]}.${data[3]}, protocol ${protocol}`)
-				this.#firmwareMismatch = protocol !== PROTOCOL_VERSION
+				const expected = this.#legacy ? PROTOCOL_VERSION_LEGACY : PROTOCOL_VERSION
+				this.#firmwareMismatch = protocol !== expected
 				if (this.#firmwareMismatch) {
 					this.#logger.warn(
-						`the pad's firmware speaks protocol ${protocol}, but this module needs ${PROTOCOL_VERSION}: flash the matching firmware`,
+						`the pad's firmware speaks protocol ${protocol}, but this module needs ${expected}: flash the matching firmware`,
 					)
 				}
 				this.#redrawAll()
@@ -242,8 +263,14 @@ export class Kb16Wrapper implements SurfaceInstance {
 		this.#enqueue(`oled:${line}`, () => buildOledLine(line, text, large))
 	}
 
+	#sendLighting(): void {
+		this.#enqueue('lighting', () => buildLightingReport(this.#lighting))
+	}
+
 	#redrawAll(): void {
 		this.#enqueue('brightness', () => buildReport([HostMessage.SetBrightness, this.#brightness]))
+		// The pad starts every surface session with lighting off.
+		this.#sendLighting()
 		this.#colours.forEach((colour, key) => this.#setKeyColour(key, colour))
 		if (this.#firmwareMismatch) this.#setOledLine(OLED_PAGE_LINE, '')
 		this.#oled.forEach(({ text, large }, line) => this.#setOledLine(line, text, large))
@@ -254,8 +281,14 @@ export class Kb16Wrapper implements SurfaceInstance {
 	#enqueue(key: string, build: () => Buffer): void {
 		if (this.#closing) return
 		this.#pending.set(key, build)
+		this.#startDrain()
+	}
+
+	#startDrain(): void {
 		this.#draining ??= this.#drain().finally(() => {
 			this.#draining = null
+			// A write queued after the drain's last check but before this ran would otherwise wait for the next enqueue.
+			if (this.#pending.size && !this.#closing) this.#startDrain()
 		})
 	}
 

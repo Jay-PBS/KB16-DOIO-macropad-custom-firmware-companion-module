@@ -1,6 +1,6 @@
 {
 	"name": "companion-surface-doio-kb16",
-	"version": "1.2.0",
+	"version": "1.3.0",
 	"description": "Bitfocus Companion surface module for the DOIO KB16 / Megalodon Triple Knob Macro Pad (16 keys, 3 knobs, RGB, OLED)",
 	"main": "dist/main.js",
 	"type": "module",
