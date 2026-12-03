@@ -62,4 +62,14 @@ Flashing is at your own risk. The S1 button under the bottom plate always reache
 5. Open the `.bin` and click Flash. Check the log shows "Download [====] 100%", not just "Flash complete".
 6. If the pad stays in the bootloader after flashing (still "Maple 003"), unplug it and plug it back in.
 
+### Alternative: flashing from the command line
+
+QMK Toolbox runs `dfu-util` underneath. You can run it directly instead, which suits scripts and AI coding assistants (LLM agents such as Claude Code) that can run commands but can't click through a GUI:
+
+1. Follow steps 1, 2 and 4 above. The bootloader driver must already be installed, which QMK Toolbox does the first time it runs as administrator.
+2. Run `dfu-util -a 2 -d 1EAF:0003 -R -D doio-kb16-firmware-1.0.bin`. Alt 2 is the flash area after the bootloader. On Windows, `dfu-util.exe` comes with QMK Toolbox in `%LOCALAPPDATA%\QMK\Toolbox\`.
+3. Check for "Download done" and 100%. If the pad stays in the bootloader (`1EAF:0003`), unplug it and plug it back in.
+
+Tested with the v1.2.0 release file, flashed this way from an AI coding assistant.
+
 To go back to VIA, flash [KeebMonkey's VIA firmware](https://wiki.keebmonkey.com/megalodon_triple_knob_macro_pad.bin) the same way.
